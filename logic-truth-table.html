@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logic Truth Table Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #f0f4ff;
+            --card: #ffffff;
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --accent: #7c3aed;
+            --true-bg: #16a34a;
+            --false-bg: #dc2626;
+            --true-last: #15803d;
+            --false-last: #b91c1c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans Thai', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .card {
+            background: var(--card);
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 24px rgba(79,70,229,0.08), 0 1px 4px rgba(0,0,0,0.06);
+            border: 1px solid rgba(79,70,229,0.1);
+        }
+
+        .symbol-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            background: #f8f7ff;
+            border: 1.5px solid #e0e0f0;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .symbol-btn:hover { background: #ede9fe; border-color: var(--primary); transform: translateY(-1px); box-shadow: 0 3px 8px rgba(79,70,229,0.15); }
+        .symbol-btn:active { transform: translateY(0); }
+        .symbol-btn .label { font-family: 'Noto Sans Thai', sans-serif; font-size: 0.65rem; font-weight: 400; color: #888; }
+
+        #display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e0e0f0;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fafafe;
+        }
+        #display:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+
+        .btn-gen {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 10px;
+            font-family: 'Noto Sans Thai', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn-gen:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(79,70,229,0.35); }
+        .btn-gen:active { transform: translateY(0); }
+
+        .btn-clear {
+            background: #f1f1f5;
+            color: #555;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-family: 'Noto Sans Thai', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn-clear:hover { background: #e8e8f0; }
+
+        .example-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            padding: 5px 12px;
+            border-radius: 6px;
+            background: white;
+            border: 1.5px solid #ddd;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .example-btn:hover { border-color: var(--primary); color: var(--primary); background: #f0f0ff; }
+
+        table { border-collapse: collapse; width: 100%; }
+        th {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 10px 14px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        th.var-header { background: var(--primary-dark); }
+        th.step-header { background: rgba(124,58,237,0.85); }
+        th.final-header { background: #1e1b4b; letter-spacing: 0.02em; }
+
+        td {
+            padding: 8px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 1px solid #e8e8f0;
+            text-align: center;
+        }
+        tr:nth-child(even) td { background: #fafafe; }
+        tr:nth-child(odd) td { background: white; }
+        tr:hover td { background: #f0f0ff !important; }
+
+        td.val-var { color: #374151; }
+        td.val-true { background: #dcfce7 !important; color: #166534; }
+        td.val-false { background: #fee2e2 !important; color: #991b1b; }
+        td.val-true-final { background: var(--true-last) !important; color: white; font-weight: 800; }
+        td.val-false-final { background: var(--false-last) !important; color: white; font-weight: 800; }
+
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #e0e0f0; }
+        .table-wrap::-webkit-scrollbar { height: 6px; }
+        .table-wrap::-webkit-scrollbar-track { background: #f0f0f8; border-radius: 10px; }
+        .table-wrap::-webkit-scrollbar-thumb { background: #b0b0d0; border-radius: 10px; }
+
+        .error-box {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 1rem;
+            border-radius: 8px;
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+        .info-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .badge-tautology { background: #dcfce7; color: #166534; }
+        .badge-not { background: #fee2e2; color: #991b1b; }
+        .badge-sat { background: #fef9c3; color: #854d0e; }
+        .badge-contra { background: #f3e8ff; color: #6b21a8; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.35s ease-out; }
+
+        h1 { font-size: clamp(1.4rem, 4vw, 2.2rem); }
+
+        @media (max-width: 600px) {
+            .symbol-btn .label { display: none; }
+            .symbol-btn { padding: 6px 10px; }
+            th, td { padding: 6px 8px !important; font-size: 0.78rem !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="max-w-5xl mx-auto">
+
+    <!-- Header -->
+    <div class="card p-6 mb-5 text-center">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <path d="M3 9h18M9 21V9"/>
+            </svg>
+            <h1 class="font-extrabold" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">
+                เครื่องมือสร้างตารางค่าความจริง
+            </h1>
+        </div>
+        <p style="color:#888;font-size:0.95rem">รองรับ ∧ ∨ ¬ → ↔ วงเล็บ () และ [] ทุกรูปแบบ</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card p-5 md:p-8">
+
+        <!-- Operator Buttons -->
+        <div class="mb-5">
+            <div style="font-size:0.75rem;font-weight:700;color:#888;letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase">ตัวดำเนินการ</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button class="symbol-btn" onclick="ins('∧')" style="color:#3b82f6">∧ <span class="label">AND</span></button>
+                <button class="symbol-btn" onclick="ins('∨')" style="color:#3b82f6">∨ <span class="label">OR</span></button>
+                <button class="symbol-btn" onclick="ins('¬')" style="color:#ef4444">¬ <span class="label">NOT</span></button>
+                <button class="symbol-btn" onclick="ins('→')" style="color:#16a34a">→ <span class="label">IF-THEN</span></button>
+                <button class="symbol-btn" onclick="ins('↔')" style="color:#7c3aed">↔ <span class="label">IFF</span></button>
+                <button class="symbol-btn" onclick="ins('(')" style="color:#555">( </button>
+                <button class="symbol-btn" onclick="ins(')')" style="color:#555"> )</button>
+                <button class="symbol-btn" onclick="ins('[')" style="color:#555">[ </button>
+                <button class="symbol-btn" onclick="ins(']')" style="color:#555"> ]</button>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="mb-4">
+            <div style="font-size:0.75rem;font-weight:700;color:#888;letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase">พจน์ตรรกศาสตร์</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input id="display" type="text" placeholder="เช่น (P ∧ Q) → R  หรือ  [P ∨ ¬Q] ↔ R" autocomplete="off" spellcheck="false">
+                <div style="display:flex;gap:8px">
+                    <button class="btn-clear" onclick="clearInput()">ล้าง</button>
+                    <button class="btn-gen" onclick="generateTable()">▶ สร้างตาราง</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Examples -->
+        <div style="background:#f8f7ff;border:1.5px solid #e8e4ff;border-radius:10px;padding:12px 16px;margin-bottom:20px">
+            <span style="font-size:0.78rem;color:#888;font-weight:600;margin-right:8px">ตัวอย่าง:</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+                <button class="example-btn" onclick="ex('P ∧ Q')">P ∧ Q</button>
+                <button class="example-btn" onclick="ex('P ∨ Q')">P ∨ Q</button>
+                <button class="example-btn" onclick="ex('¬P ∨ Q')">¬P ∨ Q</button>
+                <button class="example-btn" onclick="ex('P → Q')">P → Q</button>
+                <button class="example-btn" onclick="ex('P ↔ Q')">P ↔ Q</button>
+                <button class="example-btn" onclick="ex('(P ∧ Q) → R')">(P ∧ Q) → R</button>
+                <button class="example-btn" onclick="ex('[P ∨ ¬Q] → R')">[P ∨ ¬Q] → R</button>
+                <button class="example-btn" onclick="ex('¬(P ∧ Q) ↔ (¬P ∨ ¬Q)')">De Morgan</button>
+                <button class="example-btn" onclick="ex('(P → Q) ∧ (Q → R) → (P → R)')">Hypothetical</button>
+                <button class="example-btn" onclick="ex('[P ∧ (P → Q)] → Q')">[P∧(P→Q)]→Q</button>
+            </div>
+        </div>
+
+        <!-- Output -->
+        <div id="output"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.25rem;color:#aaa;font-size:0.82rem">
+        เพื่อโครงงานคณิตศาสตร์
+    </div>
+</div>
+
+<script>
+/* ======================================================
+   TOKENIZER
+   ====================================================== */
+function tokenize(input) {
+    // Normalize: replace [] with ()
+    let s = input.replace(/\[/g, '(').replace(/\]/g, ')');
+    // Remove spaces around operators
+    const tokens = [];
+    let i = 0;
+    while (i < s.length) {
+        const ch = s[i];
+        if (ch === ' ' || ch === '\t') { i++; continue; }
+        if (/[A-Z]/.test(ch)) { tokens.push({ type: 'VAR', val: ch }); i++; }
+        else if (ch === '¬') { tokens.push({ type: 'NOT' }); i++; }
+        else if (ch === '∧') { tokens.push({ type: 'AND' }); i++; }
+        else if (ch === '∨') { tokens.push({ type: 'OR' }); i++; }
+        else if (ch === '→') { tokens.push({ type: 'IMP' }); i++; }
+        else if (ch === '↔') { tokens.push({ type: 'IFF' }); i++; }
+        else if (ch === '(') { tokens.push({ type: 'LPAREN' }); i++; }
+        else if (ch === ')') { tokens.push({ type: 'RPAREN' }); i++; }
+        else { throw new Error(`ตัวอักษรที่ไม่รู้จัก: "${ch}"`); }
+    }
+    return tokens;
+}
+
+/* ======================================================
+   AST PARSER  (recursive descent)
+   Precedence (low → high):
+     IFF < IMP < OR < AND < NOT < ATOM/PAREN
+   ====================================================== */
+function parse(tokens) {
+    let pos = 0;
+    function peek() { return tokens[pos]; }
+    function consume() { return tokens[pos++]; }
+    function expect(type) {
+        const t = consume();
+        if (!t || t.type !== type) throw new Error(`คาดหวัง ${type} แต่ได้ ${t ? t.type : 'END'}`);
+        return t;
+    }
+
+    function parseIFF() {
+        let left = parseIMP();
+        while (peek() && peek().type === 'IFF') {
+            consume();
+            const right = parseIMP();
+            left = { op: 'IFF', left, right, src: `(${src(left)} ↔ ${src(right)})` };
+        }
+        return left;
+    }
+    function parseIMP() {
+        let left = parseOR();
+        // right-associative
+        if (peek() && peek().type === 'IMP') {
+            consume();
+            const right = parseIMP();
+            return { op: 'IMP', left, right, src: `(${src(left)} → ${src(right)})` };
+        }
+        return left;
+    }
+    function parseOR() {
+        let left = parseAND();
+        while (peek() && peek().type === 'OR') {
+            consume();
+            const right = parseAND();
+            left = { op: 'OR', left, right, src: `(${src(left)} ∨ ${src(right)})` };
+        }
+        return left;
+    }
+    function parseAND() {
+        let left = parseNOT();
+        while (peek() && peek().type === 'AND') {
+            consume();
+            const right = parseNOT();
+            left = { op: 'AND', left, right, src: `(${src(left)} ∧ ${src(right)})` };
+        }
+        return left;
+    }
+    function parseNOT() {
+        if (peek() && peek().type === 'NOT') {
+            consume();
+            const operand = parseNOT();
+            return { op: 'NOT', operand, src: `¬${src(operand)}` };
+        }
+        return parseAtom();
+    }
+    function parseAtom() {
+        const t = peek();
+        if (!t) throw new Error('พจน์ไม่สมบูรณ์');
+        if (t.type === 'VAR') { consume(); return { op: 'VAR', name: t.val, src: t.val }; }
+        if (t.type === 'LPAREN') {
+            consume();
+            const inner = parseIFF();
+            expect('RPAREN');
+            inner.src = `(${src(inner)})`;
+            return inner;
+        }
+        throw new Error(`ไม่คาดคิด: ${t.type}`);
+    }
+
+    function src(node) { return node.src; }
+
+    const ast = parseIFF();
+    if (pos < tokens.length) throw new Error('มีส่วนที่เกินมาหลังพจน์: ' + tokens.slice(pos).map(t => t.val || t.type).join(''));
+    return ast;
+}
+
+/* ======================================================
+   EVALUATE AST with assignment
+   ====================================================== */
+function evaluate(node, assignment) {
+    switch (node.op) {
+        case 'VAR': return assignment[node.name];
+        case 'NOT': return !evaluate(node.operand, assignment);
+        case 'AND': return evaluate(node.left, assignment) && evaluate(node.right, assignment);
+        case 'OR':  return evaluate(node.left, assignment) || evaluate(node.right, assignment);
+        case 'IMP': return !evaluate(node.left, assignment) || evaluate(node.right, assignment);
+        case 'IFF': return evaluate(node.left, assignment) === evaluate(node.right, assignment);
+    }
+}
+
+/* ======================================================
+   COLLECT SUBEXPRESSIONS (in order of complexity)
+   ====================================================== */
+function collectSubExprs(node, seen, list) {
+    // depth-first, children first
+    if (node.left)    collectSubExprs(node.left, seen, list);
+    if (node.right)   collectSubExprs(node.right, seen, list);
+    if (node.operand) collectSubExprs(node.operand, seen, list);
+
+    // skip single variables
+    if (node.op === 'VAR') return;
+
+    // strip outer parens for display
+    let label = node.src;
+    if (label.startsWith('(') && label.endsWith(')')) label = label.slice(1, -1);
+
+    if (!seen.has(label)) {
+        seen.add(label);
+        list.push({ label, node });
+    }
+}
+
+/* ======================================================
+   COLLECT VARIABLES
+   ====================================================== */
+function getVars(node, vars) {
+    if (node.op === 'VAR') { vars.add(node.name); return; }
+    if (node.left)    getVars(node.left, vars);
+    if (node.right)   getVars(node.right, vars);
+    if (node.operand) getVars(node.operand, vars);
+}
+
+/* ======================================================
+   MAIN: GENERATE TABLE
+   ====================================================== */
+function generateTable() {
+    const raw = document.getElementById('display').value.trim();
+    const out = document.getElementById('output');
+    if (!raw) { showError('กรุณาระบุพจน์ตรรกศาสตร์'); return; }
+
+    try {
+        const tokens = tokenize(raw);
+        const ast    = parse(tokens);
+
+        const varSet = new Set();
+        getVars(ast, varSet);
+        const vars = [...varSet].sort();
+
+        if (vars.length === 0) { showError('ไม่พบตัวแปร กรุณาใช้ตัวอักษร A-Z'); return; }
+        if (vars.length > 6)   { showError('รองรับสูงสุด 6 ตัวแปร (มีได้ 64 แถว)'); return; }
+
+        const seen = new Set();
+        const steps = [];
+        collectSubExprs(ast, seen, steps);
+
+        // Final expression label
+        let finalLabel = ast.src;
+        if (finalLabel.startsWith('(') && finalLabel.endsWith(')')) finalLabel = finalLabel.slice(1,-1);
+        // Make sure final is in steps; if already there, just mark it; otherwise push
+        // (It should always be the last because collectSubExprs is depth-first)
+
+        const numRows = Math.pow(2, vars.length);
+
+        // Check tautology / contradiction / satisfiable
+        const results = [];
+        for (let i = 0; i < numRows; i++) {
+            const assign = {};
+            vars.forEach((v, idx) => { assign[v] = !((i >> (vars.length - 1 - idx)) & 1); });
+            results.push(evaluate(ast, assign));
+        }
+        const allTrue  = results.every(r => r);
+        const allFalse = results.every(r => !r);
+
+        // Build HTML
+        let h = `<div class="fade-up">`;
+        h += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">`;
+        h += `<span style="font-size:1rem;font-weight:700;color:#333">ผลลัพธ์</span>`;
+
+        if (allTrue) {
+            h += `<span class="info-badge badge-tautology">✓ Tautology (จริงทุกกรณี)</span>`;
+        } else if (allFalse) {
+            h += `<span class="info-badge badge-contra">✗ Contradiction (เท็จทุกกรณี)</span>`;
+        } else {
+            h += `<span class="info-badge badge-sat">◈ Satisfiable</span>`;
+        }
+        h += `</div>`;
+
+        h += `<div class="table-wrap"><table>`;
+
+        // Header
+        h += `<thead><tr>`;
+        vars.forEach(v => h += `<th class="var-header">${v}</th>`);
+        steps.forEach((s, i) => {
+            const isLast = i === steps.length - 1;
+            h += `<th class="${isLast ? 'final-header' : 'step-header'}" title="${s.label}">${s.label}</th>`;
+        });
+        h += `</tr></thead><tbody>`;
+
+        // Rows
+        for (let i = 0; i < numRows; i++) {
+            const assign = {};
+            vars.forEach((v, idx) => { assign[v] = !((i >> (vars.length - 1 - idx)) & 1); });
+
+            h += `<tr>`;
+            vars.forEach(v => {
+                const val = assign[v];
+                h += `<td class="val-var">${val ? 'T' : 'F'}</td>`;
+            });
+            steps.forEach((s, si) => {
+                const val = evaluate(s.node, assign);
+                const isLast = si === steps.length - 1;
+                if (isLast) {
+                    h += `<td class="${val ? 'val-true-final' : 'val-false-final'}">${val ? 'T' : 'F'}</td>`;
+                } else {
+                    h += `<td class="${val ? 'val-true' : 'val-false'}">${val ? 'T' : 'F'}</td>`;
+                }
+            });
+            h += `</tr>`;
+        }
+
+        h += `</tbody></table></div>`;
+
+        // Summary
+        h += `<div style="margin-top:12px;padding:10px 16px;background:#f8f7ff;border:1px solid #e0dcff;border-radius:10px;font-size:0.82rem;color:#555;display:flex;flex-wrap:wrap;gap:12px">`;
+        h += `<span><b>จำนวนแถว:</b> ${numRows}</span>`;
+        h += `<span><b>ตัวแปร:</b> ${vars.join(', ')}</span>`;
+        h += `<span><b>ขั้นตอน:</b> ${steps.length}</span>`;
+        const trueCount = results.filter(r => r).length;
+        h += `<span><b>แถว T:</b> ${trueCount} / ${numRows}</span>`;
+        h += `</div>`;
+        h += `</div>`;
+
+        out.innerHTML = h;
+
+    } catch(e) {
+        showError('ข้อผิดพลาด: ' + e.message);
+    }
+}
+
+function ins(s) {
+    const el = document.getElementById('display');
+    const start = el.selectionStart, end = el.selectionEnd;
+    el.value = el.value.slice(0, start) + s + el.value.slice(end);
+    el.selectionStart = el.selectionEnd = start + s.length;
+    el.focus();
+}
+
+function clearInput() {
+    document.getElementById('display').value = '';
+    document.getElementById('output').innerHTML = '';
+    document.getElementById('display').focus();
+}
+
+function ex(str) {
+    document.getElementById('display').value = str;
+    document.getElementById('display').focus();
+}
+
+function showError(msg) {
+    document.getElementById('output').innerHTML =
+        `<div class="error-box">⚠ ${msg}</div>`;
+}
+
+document.getElementById('display').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateTable();
+});
+</script>
+</body>
+</html>
