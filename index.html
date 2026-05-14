@@ -57,18 +57,40 @@
         .symbol-btn:active { transform: translateY(0); }
         .symbol-btn .label { font-family: 'Noto Sans Thai', sans-serif; font-size: 0.65rem; font-weight: 400; color: #888; }
 
+        /* Custom contenteditable input */
         #display {
             font-family: 'JetBrains Mono', monospace;
             font-size: 1.1rem;
-            width: 100%;
+            flex: 1;
+            min-width: 0;
             padding: 0.75rem 1rem;
             border: 2px solid #e0e0f0;
             border-radius: 10px;
             outline: none;
             transition: border-color 0.2s, box-shadow 0.2s;
             background: #fafafe;
+            white-space: pre;
+            overflow-x: auto;
+            line-height: 1.5;
+            min-height: 2.8rem;
+            cursor: text;
+            color: #111;
         }
         #display:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+        #display:empty::before {
+            content: attr(data-placeholder);
+            color: #aaa;
+            pointer-events: none;
+        }
+
+        /* Highlight spans inside display */
+        #display .op-and  { color: #2563eb; font-weight: 700; }
+        #display .op-or   { color: #2563eb; font-weight: 700; }
+        #display .op-not  { color: #dc2626; font-weight: 700; }
+        #display .op-imp  { color: #16a34a; font-weight: 700; }
+        #display .op-iff  { color: #7c3aed; font-weight: 700; }
+        #display .op-var  { color: #111;    font-weight: 600; }
+        #display .op-paren{ color: #555;    font-weight: 500; }
 
         .btn-gen {
             background: linear-gradient(135deg, var(--primary), var(--accent));
@@ -179,6 +201,37 @@
 
         h1 { font-size: clamp(1.4rem, 4vw, 2.2rem); }
 
+        /* Keyboard shortcut hints */
+        .key-hint {
+            display: inline-block;
+            background: #eee;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: #555;
+            margin-left: 3px;
+        }
+
+        .shortcut-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            font-size: 0.78rem;
+            color: #777;
+        }
+        .shortcut-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: #f5f5fa;
+            border: 1px solid #e0e0ee;
+            border-radius: 6px;
+            padding: 3px 8px;
+        }
+
         @media (max-width: 600px) {
             .symbol-btn .label { display: none; }
             .symbol-btn { padding: 6px 10px; }
@@ -200,7 +253,7 @@
                 เครื่องมือสร้างตารางค่าความจริง
             </h1>
         </div>
-        <p style="color:#888;font-size:0.95rem">รองรับ ∧ ∨ ¬ → ↔ วงเล็บ () และ [] ทุกรูปแบบ</p>
+        <p style="color:#888;font-size:0.95rem">รองรับ ∧ ∨ ~ → ↔ วงเล็บ () และ [] ทุกรูปแบบ · แก้ไขได้ทุกตำแหน่ง</p>
     </div>
 
     <!-- Main Card -->
@@ -208,11 +261,11 @@
 
         <!-- Operator Buttons -->
         <div class="mb-5">
-            <div style="font-size:0.75rem;font-weight:700;color:#888;letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase">ตัวดำเนินการ</div>
+            <div style="font-size:0.75rem;font-weight:700;color:#888;letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase">ตัวดำเนินการ (คลิกแทรกที่ cursor)</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
                 <button class="symbol-btn" onclick="ins('∧')" style="color:#3b82f6">∧ <span class="label">AND</span></button>
                 <button class="symbol-btn" onclick="ins('∨')" style="color:#3b82f6">∨ <span class="label">OR</span></button>
-                <button class="symbol-btn" onclick="ins('¬')" style="color:#ef4444">¬ <span class="label">NOT</span></button>
+                <button class="symbol-btn" onclick="ins('~')" style="color:#ef4444">~ <span class="label">NOT</span></button>
                 <button class="symbol-btn" onclick="ins('→')" style="color:#16a34a">→ <span class="label">IF-THEN</span></button>
                 <button class="symbol-btn" onclick="ins('↔')" style="color:#7c3aed">↔ <span class="label">IFF</span></button>
                 <button class="symbol-btn" onclick="ins('(')" style="color:#555">( </button>
@@ -225,12 +278,35 @@
         <!-- Input -->
         <div class="mb-4">
             <div style="font-size:0.75rem;font-weight:700;color:#888;letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase">พจน์ตรรกศาสตร์</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <input id="display" type="text" placeholder="เช่น (P ∧ Q) → R  หรือ  [P ∨ ¬Q] ↔ R" autocomplete="off" spellcheck="false">
-                <div style="display:flex;gap:8px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">
+                <div
+                    id="display"
+                    contenteditable="true"
+                    spellcheck="false"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    data-placeholder="เช่น (P ∧ Q) → R  หรือ  [P ∨ ~Q] ↔ R"
+                    role="textbox"
+                    aria-label="พจน์ตรรกศาสตร์"
+                ></div>
+                <div style="display:flex;gap:8px;align-items:center">
                     <button class="btn-clear" onclick="clearInput()">ล้าง</button>
                     <button class="btn-gen" onclick="generateTable()">▶ สร้างตาราง</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Keyboard shortcuts -->
+        <div style="background:#f8f7ff;border:1.5px solid #e8e4ff;border-radius:10px;padding:10px 14px;margin-bottom:14px">
+            <div style="font-size:0.72rem;font-weight:700;color:#888;letter-spacing:0.06em;margin-bottom:7px;text-transform:uppercase">⌨️ ทางลัดคีย์บอร์ด</div>
+            <div class="shortcut-row">
+                <span class="shortcut-item"><span class="key-hint">*</span> → ∧</span>
+                <span class="shortcut-item"><span class="key-hint">+</span> → ∨</span>
+                <span class="shortcut-item"><span class="key-hint">!</span> → ~</span>
+                <span class="shortcut-item"><span class="key-hint">-</span> → ~</span>
+                <span class="shortcut-item"><span class="key-hint">&gt;</span> → →</span>
+                <span class="shortcut-item"><span class="key-hint">=</span> → ↔</span>
+                <span class="shortcut-item"><span class="key-hint">Enter</span> → สร้างตาราง</span>
             </div>
         </div>
 
@@ -240,12 +316,12 @@
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
                 <button class="example-btn" onclick="ex('P ∧ Q')">P ∧ Q</button>
                 <button class="example-btn" onclick="ex('P ∨ Q')">P ∨ Q</button>
-                <button class="example-btn" onclick="ex('¬P ∨ Q')">¬P ∨ Q</button>
+                <button class="example-btn" onclick="ex('~P ∨ Q')">~P ∨ Q</button>
                 <button class="example-btn" onclick="ex('P → Q')">P → Q</button>
                 <button class="example-btn" onclick="ex('P ↔ Q')">P ↔ Q</button>
                 <button class="example-btn" onclick="ex('(P ∧ Q) → R')">(P ∧ Q) → R</button>
-                <button class="example-btn" onclick="ex('[P ∨ ¬Q] → R')">[P ∨ ¬Q] → R</button>
-                <button class="example-btn" onclick="ex('¬(P ∧ Q) ↔ (¬P ∨ ¬Q)')">De Morgan</button>
+                <button class="example-btn" onclick="ex('[P ∨ ~Q] → R')">[P ∨ ~Q] → R</button>
+                <button class="example-btn" onclick="ex('~(P ∧ Q) ↔ (~P ∨ ~Q)')">De Morgan</button>
                 <button class="example-btn" onclick="ex('(P → Q) ∧ (Q → R) → (P → R)')">Hypothetical</button>
                 <button class="example-btn" onclick="ex('[P ∧ (P → Q)] → Q')">[P∧(P→Q)]→Q</button>
             </div>
@@ -262,19 +338,140 @@
 
 <script>
 /* ======================================================
+   CONTENTEDITABLE EDITOR - cursor & text management
+   ====================================================== */
+
+const displayEl = document.getElementById('display');
+
+// Get plain text from contenteditable
+function getPlainText() {
+    return displayEl.innerText.replace(/\u200B/g, ''); // strip zero-width spaces
+}
+
+// Set plain text and restore cursor to end or given offset
+function setPlainText(text, caretOffset) {
+    displayEl.innerText = text;
+    // restore caret
+    const sel = window.getSelection();
+    const range = document.createRange();
+    const node = displayEl.firstChild;
+    if (node && node.nodeType === Node.TEXT_NODE) {
+        const pos = caretOffset !== undefined ? Math.min(caretOffset, node.length) : node.length;
+        range.setStart(node, pos);
+        range.collapse(true);
+    } else {
+        range.selectNodeContents(displayEl);
+        range.collapse(false);
+    }
+    sel.removeAllRanges();
+    sel.addRange(range);
+}
+
+// Get current caret offset within the plain text
+function getCaretOffset() {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return getPlainText().length;
+    const range = sel.getRangeAt(0);
+    // Clone range from start of display to caret
+    const preRange = document.createRange();
+    preRange.selectNodeContents(displayEl);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    return preRange.toString().replace(/\u200B/g, '').length;
+}
+
+// Insert text at current caret position (handles selection replacement)
+function ins(str) {
+    displayEl.focus();
+    const sel = window.getSelection();
+
+    if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        // Get full text before and after selection
+        const full = getPlainText();
+        const preRange = document.createRange();
+        preRange.selectNodeContents(displayEl);
+        preRange.setEnd(range.startContainer, range.startOffset);
+        const before = preRange.toString().replace(/\u200B/g, '');
+
+        const postRange = document.createRange();
+        postRange.selectNodeContents(displayEl);
+        postRange.setStart(range.endContainer, range.endOffset);
+        const after = postRange.toString().replace(/\u200B/g, '');
+
+        const newText = before + str + after;
+        const newCaret = before.length + str.length;
+        setPlainText(newText, newCaret);
+    } else {
+        // fallback: append
+        const t = getPlainText() + str;
+        setPlainText(t, t.length);
+    }
+}
+
+// Key shortcuts
+displayEl.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        generateTable();
+        return;
+    }
+
+    // Map shortcut keys to logic symbols
+    const map = {
+        '*': '∧',
+        '+': '∨',
+        '!': '~',
+        '>': '→',
+        '=': '↔',
+    };
+
+    // '-' only when not part of '->' sequence (we handle '>' separately)
+    if (e.key === '-' && !e.shiftKey) {
+        e.preventDefault();
+        ins('~');
+        return;
+    }
+
+    if (map[e.key] && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        ins(map[e.key]);
+        return;
+    }
+});
+
+// Paste: strip HTML, keep plain text
+displayEl.addEventListener('paste', function(e) {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    ins(text);
+});
+
+function clearInput() {
+    displayEl.innerText = '';
+    document.getElementById('output').innerHTML = '';
+    displayEl.focus();
+}
+
+function ex(str) {
+    setPlainText(str, str.length);
+    displayEl.focus();
+}
+
+
+/* ======================================================
    TOKENIZER
    ====================================================== */
 function tokenize(input) {
-    // Normalize: replace [] with ()
     let s = input.replace(/\[/g, '(').replace(/\]/g, ')');
-    // Remove spaces around operators
+    // Also normalize ¬ to ~
+    s = s.replace(/¬/g, '~');
     const tokens = [];
     let i = 0;
     while (i < s.length) {
         const ch = s[i];
-        if (ch === ' ' || ch === '\t') { i++; continue; }
+        if (ch === ' ' || ch === '\t' || ch === '\n') { i++; continue; }
         if (/[A-Z]/.test(ch)) { tokens.push({ type: 'VAR', val: ch }); i++; }
-        else if (ch === '¬') { tokens.push({ type: 'NOT' }); i++; }
+        else if (ch === '~') { tokens.push({ type: 'NOT' }); i++; }
         else if (ch === '∧') { tokens.push({ type: 'AND' }); i++; }
         else if (ch === '∨') { tokens.push({ type: 'OR' }); i++; }
         else if (ch === '→') { tokens.push({ type: 'IMP' }); i++; }
@@ -286,11 +483,7 @@ function tokenize(input) {
     return tokens;
 }
 
-/* ======================================================
-   AST PARSER  (recursive descent)
-   Precedence (low → high):
-     IFF < IMP < OR < AND < NOT < ATOM/PAREN
-   ====================================================== */
+
 function parse(tokens) {
     let pos = 0;
     function peek() { return tokens[pos]; }
@@ -312,7 +505,6 @@ function parse(tokens) {
     }
     function parseIMP() {
         let left = parseOR();
-        // right-associative
         if (peek() && peek().type === 'IMP') {
             consume();
             const right = parseIMP();
@@ -342,7 +534,7 @@ function parse(tokens) {
         if (peek() && peek().type === 'NOT') {
             consume();
             const operand = parseNOT();
-            return { op: 'NOT', operand, src: `¬${src(operand)}` };
+            return { op: 'NOT', operand, src: `~${src(operand)}` };
         }
         return parseAtom();
     }
@@ -382,21 +574,15 @@ function evaluate(node, assignment) {
 }
 
 /* ======================================================
-   COLLECT SUBEXPRESSIONS (in order of complexity)
+   COLLECT SUBEXPRESSIONS
    ====================================================== */
 function collectSubExprs(node, seen, list) {
-    // depth-first, children first
     if (node.left)    collectSubExprs(node.left, seen, list);
     if (node.right)   collectSubExprs(node.right, seen, list);
     if (node.operand) collectSubExprs(node.operand, seen, list);
-
-    // skip single variables
     if (node.op === 'VAR') return;
-
-    // strip outer parens for display
     let label = node.src;
     if (label.startsWith('(') && label.endsWith(')')) label = label.slice(1, -1);
-
     if (!seen.has(label)) {
         seen.add(label);
         list.push({ label, node });
@@ -417,7 +603,7 @@ function getVars(node, vars) {
    MAIN: GENERATE TABLE
    ====================================================== */
 function generateTable() {
-    const raw = document.getElementById('display').value.trim();
+    const raw = getPlainText().trim();
     const out = document.getElementById('output');
     if (!raw) { showError('กรุณาระบุพจน์ตรรกศาสตร์'); return; }
 
@@ -436,15 +622,11 @@ function generateTable() {
         const steps = [];
         collectSubExprs(ast, seen, steps);
 
-        // Final expression label
         let finalLabel = ast.src;
         if (finalLabel.startsWith('(') && finalLabel.endsWith(')')) finalLabel = finalLabel.slice(1,-1);
-        // Make sure final is in steps; if already there, just mark it; otherwise push
-        // (It should always be the last because collectSubExprs is depth-first)
 
         const numRows = Math.pow(2, vars.length);
 
-        // Check tautology / contradiction / satisfiable
         const results = [];
         for (let i = 0; i < numRows; i++) {
             const assign = {};
@@ -454,7 +636,6 @@ function generateTable() {
         const allTrue  = results.every(r => r);
         const allFalse = results.every(r => !r);
 
-        // Build HTML
         let h = `<div class="fade-up">`;
         h += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">`;
         h += `<span style="font-size:1rem;font-weight:700;color:#333">ผลลัพธ์</span>`;
@@ -470,7 +651,6 @@ function generateTable() {
 
         h += `<div class="table-wrap"><table>`;
 
-        // Header
         h += `<thead><tr>`;
         vars.forEach(v => h += `<th class="var-header">${v}</th>`);
         steps.forEach((s, i) => {
@@ -479,7 +659,6 @@ function generateTable() {
         });
         h += `</tr></thead><tbody>`;
 
-        // Rows
         for (let i = 0; i < numRows; i++) {
             const assign = {};
             vars.forEach((v, idx) => { assign[v] = !((i >> (vars.length - 1 - idx)) & 1); });
@@ -503,7 +682,6 @@ function generateTable() {
 
         h += `</tbody></table></div>`;
 
-        // Summary
         h += `<div style="margin-top:12px;padding:10px 16px;background:#f8f7ff;border:1px solid #e0dcff;border-radius:10px;font-size:0.82rem;color:#555;display:flex;flex-wrap:wrap;gap:12px">`;
         h += `<span><b>จำนวนแถว:</b> ${numRows}</span>`;
         h += `<span><b>ตัวแปร:</b> ${vars.join(', ')}</span>`;
@@ -520,33 +698,10 @@ function generateTable() {
     }
 }
 
-function ins(s) {
-    const el = document.getElementById('display');
-    const start = el.selectionStart, end = el.selectionEnd;
-    el.value = el.value.slice(0, start) + s + el.value.slice(end);
-    el.selectionStart = el.selectionEnd = start + s.length;
-    el.focus();
-}
-
-function clearInput() {
-    document.getElementById('display').value = '';
-    document.getElementById('output').innerHTML = '';
-    document.getElementById('display').focus();
-}
-
-function ex(str) {
-    document.getElementById('display').value = str;
-    document.getElementById('display').focus();
-}
-
 function showError(msg) {
     document.getElementById('output').innerHTML =
         `<div class="error-box">⚠ ${msg}</div>`;
 }
-
-document.getElementById('display').addEventListener('keydown', e => {
-    if (e.key === 'Enter') generateTable();
-});
 </script>
 </body>
 </html>
